@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Product Bundles — POC Tester</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3345;
+      --text: #e4e6ed;
+      --text-muted: #8b8fa3;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f59e0b;
+      --purple: #a855f7;
+      --teal: #14b8a6;
+      --radius: 10px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 24px;
+    }
+    h1 {
+      text-align: center; font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--teal), var(--purple));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px; }
+    .nav { text-align: center; margin-bottom: 20px; }
+    .nav a { color: var(--accent); text-decoration: none; font-size: 0.85rem; }
+    .nav a:hover { text-decoration: underline; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px; max-width: 1200px; margin: 0 auto;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .card h2 {
+      font-size: 0.95rem; font-weight: 600; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .badge {
+      font-size: 0.65rem; padding: 2px 8px; border-radius: 50px;
+      font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge.post { background: rgba(34,197,94,0.15); color: var(--green); }
+    .badge.get { background: rgba(59,130,246,0.15); color: var(--accent); }
+    .badge.put { background: rgba(168,85,247,0.15); color: var(--purple); }
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block; font-size: 0.75rem; color: var(--text-muted);
+      margin-bottom: 4px; font-weight: 500;
+    }
+    input, select {
+      width: 100%; padding: 8px 12px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); font-size: 0.85rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .row { display: flex; gap: 10px; }
+    .row .form-group { flex: 1; }
+    button {
+      width: 100%; padding: 10px; border: none; border-radius: 6px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; margin-top: 4px;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { opacity: 0.9; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { opacity: 0.9; }
+    .btn-orange { background: var(--orange); color: #000; }
+    .btn-orange:hover { opacity: 0.9; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover { opacity: 0.9; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover { opacity: 0.9; }
+    .btn-outline {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 7px 14px; font-size: 0.78rem; width: auto; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Product checkboxes */
+    .product-list { display: flex; flex-direction: column; gap: 10px; }
+    .product-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px;
+    }
+    .product-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); }
+    .product-item .info { flex: 1; }
+    .product-item .info .name { font-size: 0.85rem; font-weight: 600; }
+    .product-item .info .price { font-size: 0.75rem; color: var(--text-muted); }
+    .product-item input[type="number"] {
+      width: 70px; text-align: center; padding: 4px 8px; font-size: 0.8rem;
+    }
+
+    .stored-ids {
+      max-width: 1200px; margin: 20px auto 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 18px;
+      font-size: 0.78rem; display: flex; gap: 24px; flex-wrap: wrap;
+    }
+    .stored-ids span { color: var(--text-muted); }
+    .stored-ids code { color: var(--teal); font-family: 'Cascadia Code', monospace; font-size: 0.75rem; }
+
+    #response-panel { max-width: 1200px; margin: 24px auto 0; }
+    #response-panel h2 { font-size: 0.95rem; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    #response-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.8rem;
+      white-space: pre-wrap; word-break: break-word;
+      max-height: 400px; overflow-y: auto; color: var(--green); min-height: 80px;
+    }
+    #response-box.error { color: var(--red); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .status-dot.idle { background: var(--text-muted); }
+    .status-dot.loading { background: var(--orange); animation: pulse 1s infinite; }
+    .status-dot.success { background: var(--green); }
+    .status-dot.fail { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .price-summary {
+      margin-top: 12px; padding: 10px 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.85rem;
+    }
+    .price-summary .total { font-size: 1.1rem; font-weight: 700; color: var(--teal); }
+  </style>
+</head>
+<body>
+
+  <h1>📦 Multi-Product Bundles</h1>
+  <p class="subtitle">Bundle WA + SMS + iMessage into a single Razorpay subscription</p>
+  <div class="nav"><a href="/">← Back to Subscription Tester</a></div>
+
+  <div class="stored-ids">
+    <div><span>Bundle ID:</span> <code id="stored-bundle">—</code></div>
+    <div><span>Razorpay Plan:</span> <code id="stored-rzp-plan">—</code></div>
+    <div><span>Razorpay Sub:</span> <code id="stored-rzp-sub">—</code></div>
+    <div><span>Total:</span> <code id="stored-total">—</code></div>
+  </div>
+
+  <div style="height:20px"></div>
+
+  <div class="grid">
+
+    <!-- 1. Seed & View Products -->
+    <div class="card">
+      <h2><span class="badge post">POST</span> Products Setup</h2>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+        Seed the 3 products (WhatsApp ₹100, SMS ₹50, iMessage ₹150 per unit/month) into MongoDB.
+      </p>
+      <button class="btn-teal" onclick="seedProducts()">Seed Products</button>
+      <div class="actions">
+        <button class="btn-outline btn-sm" onclick="loadProducts()">Refresh Products</button>
+      </div>
+      <div id="products-list" class="product-list" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- 2. Create Bundle -->
+    <div class="card">
+      <h2><span class="badge post">POST</span> Create Bundle</h2>
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input id="b-name" value="Test User" />
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="b-email" value="test@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input id="b-contact" value="9876543210" />
+        </div>
+      </div>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">
+        Select products & quantities from the Products card, then click Create.
+      </p>
+      <div id="price-preview" class="price-summary" style="display:none;">
+        Estimated total: <span class="total" id="preview-total">₹0</span>/month
+      </div>
+      <button class="btn-green" style="margin-top:10px;" onclick="createBundle()">Create Bundle Subscription</button>
+      <div class="actions">
+        <button class="btn-outline btn-sm" onclick="fetchAllBundles()">List All Bundles</button>
+        <button class="btn-outline btn-sm" onclick="fetchBundle()">Fetch Stored Bundle</button>
+      </div>
+    </div>
+
+    <!-- 3. Modify Bundle -->
+    <div class="card">
+      <h2>🔧 Modify Bundle</h2>
+      <div class="form-group">
+        <label>Bundle ID (auto-filled)</label>
+        <input id="mod-bundle-id" placeholder="MongoDB ObjectId" />
+      </div>
+      <div class="form-group">
+        <label>Product to Add/Remove</label>
+        <select id="mod-product-id"></select>
+      </div>
+      <div class="form-group">
+        <label>Quantity (for add)</label>
+        <input id="mod-qty" type="number" value="1" />
+      </div>
+      <div class="actions">
+        <button class="btn-green btn-sm" onclick="addProduct()">➕ Add Product</button>
+        <button class="btn-red btn-sm" onclick="removeProduct()">➖ Remove Product</button>
+      </div>
+    </div>
+
+    <!-- 4. Full Update -->
+    <div class="card">
+      <h2><span class="badge put">PUT</span> Replace All Items</h2>
+      <div class="form-group">
+        <label>Bundle ID (auto-filled)</label>
+        <input id="upd-bundle-id" placeholder="MongoDB ObjectId" />
+      </div>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">
+        Tick products & set quantities above, then replace the entire bundle.
+      </p>
+      <button class="btn-purple" onclick="replaceItems()">Replace All Items</button>
+    </div>
+
+  </div>
+
+  <!-- Response -->
+  <div id="response-panel">
+    <h2><span class="status-dot idle" id="status-dot"></span> Response</h2>
+    <div id="response-box">Waiting for a request…</div>
+  </div>
+
+<script>
+  const BASE = '/api/bundles';
+  let products = []; // loaded from DB
+
+  const $ = id => document.getElementById(id);
+  const dot = $('status-dot');
+  const box = $('response-box');
+
+  function setLoading() {
+    dot.className = 'status-dot loading'; box.className = ''; box.textContent = 'Loading…';
+  }
+  function showResponse(data, ok = true) {
+    dot.className = ok ? 'status-dot success' : 'status-dot fail';
+    box.className = ok ? '' : 'error';
+    box.textContent = JSON.stringify(data, null, 2);
+  }
+  async function api(method, path, body) {
+    setLoading();
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(BASE + path, opts);
+      const data = await res.json();
+      showResponse(data, data.success);
+      return data;
+    } catch (e) {
+      showResponse({ error: e.message }, false);
+      return null;
+    }
+  }
+
+  // ─── Products ──────────────────────────────────────
+  async function seedProducts() {
+    const data = await api('POST', '/products/seed');
+    if (data?.success) loadProducts();
+  }
+
+  async function loadProducts() {
+    const data = await api('GET', '/products');
+    if (!data?.data) return;
+    products = data.data;
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const list = $('products-list');
+    const select = $('mod-product-id');
+    list.innerHTML = '';
+    select.innerHTML = '';
+    products.forEach(p => {
+      list.innerHTML += `
+        <div class="product-item">
+          <input type="checkbox" id="chk-${p._id}" data-id="${p._id}" checked onchange="updatePreview()">
+          <div class="info">
+            <div class="name">${p.name}</div>
+            <div class="price">₹${(p.pricePerUnit / 100).toFixed(0)}/unit/month</div>
+          </div>
+          <input type="number" id="qty-${p._id}" value="1" min="1" style="width:70px;" onchange="updatePreview()">
+        </div>`;
+      select.innerHTML += `<option value="${p._id}">${p.name}</option>`;
+    });
+    updatePreview();
+  }
+
+  function getSelectedItems() {
+    return products
+      .filter(p => $('chk-' + p._id)?.checked)
+      .map(p => ({
+        productId: p._id,
+        quantity: parseInt($('qty-' + p._id)?.value || '1'),
+      }));
+  }
+
+  function updatePreview() {
+    const items = getSelectedItems();
+    let total = 0;
+    items.forEach(i => {
+      const p = products.find(x => x._id === i.productId);
+      if (p) total += p.pricePerUnit * i.quantity;
+    });
+    $('preview-total').textContent = '₹' + (total / 100).toFixed(0);
+    $('price-preview').style.display = items.length ? 'block' : 'none';
+  }
+
+  // ─── Bundles ───────────────────────────────────────
+  async function createBundle() {
+    const items = getSelectedItems();
+    if (items.length === 0) return alert('Select at least one product');
+    const data = await api('POST', '/', {
+      customerName: $('b-name').value,
+      customerEmail: $('b-email').value,
+      customerContact: $('b-contact').value,
+      items,
+    });
+    if (data?.data) {
+      const b = data.data.bundle;
+      const r = data.data.razorpay;
+      $('stored-bundle').textContent = b._id;
+      $('stored-rzp-plan').textContent = r.plan.id;
+      $('stored-rzp-sub').textContent = r.subscription.id;
+      $('stored-total').textContent = '₹' + (b.totalPrice / 100).toFixed(0) + '/mo';
+      $('mod-bundle-id').value = b._id;
+      $('upd-bundle-id').value = b._id;
+    }
+  }
+
+  function fetchAllBundles() { api('GET', '/'); }
+
+  function fetchBundle() {
+    const id = $('stored-bundle').textContent;
+    if (!id || id === '—') return alert('Create a bundle first');
+    api('GET', '/' + id);
+  }
+
+  // ─── Modify ────────────────────────────────────────
+  async function addProduct() {
+    const bundleId = $('mod-bundle-id').value;
+    if (!bundleId) return alert('Enter a Bundle ID');
+    const data = await api('POST', '/' + bundleId + '/add-product', {
+      productId: $('mod-product-id').value,
+      quantity: parseInt($('mod-qty').value),
+    });
+    if (data?.data?.bundle) {
+      $('stored-total').textContent = '₹' + (data.data.bundle.totalPrice / 100).toFixed(0) + '/mo';
+      if (data.data.razorpay?.plan?.id) $('stored-rzp-plan').textContent = data.data.razorpay.plan.id;
+    }
+  }
+
+  async function removeProduct() {
+    const bundleId = $('mod-bundle-id').value;
+    if (!bundleId) return alert('Enter a Bundle ID');
+    if (!confirm('Remove this product from the bundle?')) return;
+    const data = await api('POST', '/' + bundleId + '/remove-product', {
+      productId: $('mod-product-id').value,
+    });
+    if (data?.data?.bundle) {
+      $('stored-total').textContent = '₹' + (data.data.bundle.totalPrice / 100).toFixed(0) + '/mo';
+      if (data.data.razorpay?.plan?.id) $('stored-rzp-plan').textContent = data.data.razorpay.plan.id;
+    }
+  }
+
+  async function replaceItems() {
+    const bundleId = $('upd-bundle-id').value;
+    if (!bundleId) return alert('Enter a Bundle ID');
+    const items = getSelectedItems();
+    if (items.length === 0) return alert('Select at least one product');
+    const data = await api('PUT', '/' + bundleId + '/items', { items });
+    if (data?.data?.bundle) {
+      $('stored-total').textContent = '₹' + (data.data.bundle.totalPrice / 100).toFixed(0) + '/mo';
+      if (data.data.razorpay?.plan?.id) $('stored-rzp-plan').textContent = data.data.razorpay.plan.id;
+    }
+  }
+
+  // Auto-load products on page load
+  loadProducts();
+</script>
+
+</body>
+</html>

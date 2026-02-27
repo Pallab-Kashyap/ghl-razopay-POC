@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Razorpay Subscriptions — POC Tester</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3345;
+      --text: #e4e6ed;
+      --text-muted: #8b8fa3;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f59e0b;
+      --purple: #a855f7;
+      --radius: 10px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 28px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 50px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge.post { background: rgba(34,197,94,0.15); color: var(--green); }
+    .badge.get { background: rgba(59,130,246,0.15); color: var(--accent); }
+    .badge.patch { background: rgba(245,158,11,0.15); color: var(--orange); }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row .form-group { flex: 1; }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 4px;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { opacity: 0.9; }
+
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { opacity: 0.9; }
+
+    .btn-orange { background: var(--orange); color: #000; }
+    .btn-orange:hover { opacity: 0.9; }
+
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover { opacity: 0.9; }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      width: auto;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    /* Response panel */
+    #response-panel {
+      max-width: 1200px;
+      margin: 24px auto 0;
+    }
+
+    #response-panel h2 {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #response-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 400px;
+      overflow-y: auto;
+      color: var(--green);
+      min-height: 80px;
+    }
+
+    #response-box.error { color: var(--red); }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .status-dot.idle { background: var(--text-muted); }
+    .status-dot.loading { background: var(--orange); animation: pulse 1s infinite; }
+    .status-dot.success { background: var(--green); }
+    .status-dot.fail { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .stored-ids {
+      max-width: 1200px;
+      margin: 20px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 0.78rem;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stored-ids span {
+      color: var(--text-muted);
+    }
+
+    .stored-ids code {
+      color: var(--accent);
+      font-family: 'Cascadia Code', monospace;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>⚡ Razorpay Subscriptions POC</h1>
+  <p class="subtitle">Test the full subscription lifecycle — plan → customer → subscribe → upgrade/downgrade → pause/resume → cancel</p>
+  <div style="text-align:center;margin-bottom:16px;"><a href="/bundles.html" style="color:#14b8a6;text-decoration:none;font-size:0.85rem;">📦 Go to Multi-Product Bundles →</a></div>
+
+  <!-- Stored IDs bar -->
+  <div class="stored-ids">
+    <div><span>Plan ID:</span> <code id="stored-plan">—</code></div>
+    <div><span>Customer ID:</span> <code id="stored-customer">—</code></div>
+    <div><span>Subscription ID:</span> <code id="stored-sub">—</code></div>
+    <div><span>Upgrade Plan ID:</span> <code id="stored-upgrade-plan">—</code></div>
+  </div>
+
+  <div style="height:20px"></div>
+
+  <div class="grid">
+
+    <!-- 1. Create Plan -->
+    <div class="card">
+      <h2><span class="badge post">POST</span> Create Plan</h2>
+      <div class="row">
+        <div class="form-group">
+          <label>Plan Name</label>
+          <input id="plan-name" value="Basic Monthly" />
+        </div>
+        <div class="form-group">
+          <label>Amount (paise)</label>
+          <input id="plan-amount" type="number" value="49900" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Period</label>
+          <select id="plan-period">
+            <option value="monthly" selected>Monthly</option>
+            <option value="weekly">Weekly</option>
+            <option value="yearly">Yearly</option>
+            <option value="daily">Daily</option>
+            <option value="quarterly">Quarterly</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Interval</label>
+          <input id="plan-interval" type="number" value="1" />
+        </div>
+        <div class="form-group">
+          <label>Currency</label>
+          <input id="plan-currency" value="INR" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input id="plan-desc" value="Basic plan for testing" />
+      </div>
+      <button class="btn-primary" onclick="createPlan()">Create Plan</button>
+      <div class="actions">
+        <button class="btn-outline btn-sm" onclick="fetchAllPlans()">List All Plans</button>
+        <button class="btn-outline btn-sm" onclick="fetchPlan()">Fetch Stored Plan</button>
+      </div>
+    </div>
+
+    <!-- 2. Create Customer -->
+    <div class="card">
+      <h2><span class="badge post">POST</span> Create Customer</h2>
+      <div class="form-group">
+        <label>Name</label>
+        <input id="cust-name" value="Test User" />
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="cust-email" value="test@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input id="cust-contact" value="9876543210" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="createCustomer()">Create Customer</button>
+    </div>
+
+    <!-- 3. Create Subscription -->
+    <div class="card">
+      <h2><span class="badge post">POST</span> Create Subscription</h2>
+      <div class="form-group">
+        <label>Plan ID (auto-filled from above)</label>
+        <input id="sub-plan-id" placeholder="plan_xxxxxxxxx" />
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Total Count</label>
+          <input id="sub-total-count" type="number" value="12" />
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input id="sub-quantity" type="number" value="1" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="createSubscription()">Create Subscription</button>
+      <div class="actions">
+        <button class="btn-outline btn-sm" onclick="fetchAllSubs()">List All</button>
+        <button class="btn-outline btn-sm" onclick="fetchSub()">Fetch Stored Sub</button>
+      </div>
+    </div>
+
+    <!-- 4. Lifecycle Operations -->
+    <div class="card">
+      <h2>🔄 Subscription Lifecycle</h2>
+      <div class="form-group">
+        <label>Subscription ID (auto-filled)</label>
+        <input id="lifecycle-sub-id" placeholder="sub_xxxxxxxxx" />
+      </div>
+      <div class="form-group">
+        <label>New Plan ID (for upgrade/downgrade)</label>
+        <input id="lifecycle-plan-id" placeholder="plan_xxxxxxxxx" />
+      </div>
+      <div class="actions">
+        <button class="btn-green btn-sm" onclick="upgradePlan()">⬆ Upgrade</button>
+        <button class="btn-orange btn-sm" onclick="downgradePlan()">⬇ Downgrade</button>
+        <button class="btn-purple btn-sm" onclick="pauseSub()">⏸ Pause</button>
+        <button class="btn-primary btn-sm" onclick="resumeSub()">▶ Resume</button>
+        <button class="btn-red btn-sm" onclick="cancelSub()">✕ Cancel</button>
+      </div>
+    </div>
+
+    <!-- 5. Quantity Control -->
+    <div class="card">
+      <h2><span class="badge patch">PATCH</span> Quantity Control</h2>
+      <div class="form-group">
+        <label>Subscription ID (auto-filled)</label>
+        <input id="qty-sub-id" placeholder="sub_xxxxxxxxx" />
+      </div>
+      <div class="form-group">
+        <label>New Quantity</label>
+        <input id="qty-value" type="number" value="5" />
+      </div>
+      <button class="btn-orange" onclick="updateQuantity()">Update Quantity</button>
+    </div>
+
+  </div>
+
+  <!-- Response Panel -->
+  <div id="response-panel">
+    <h2><span class="status-dot idle" id="status-dot"></span> Response</h2>
+    <div id="response-box">Waiting for a request…</div>
+  </div>
+
+<script>
+  const BASE = '/api/subscriptions';
+
+  // ─── Helpers ─────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+  const dot = $('status-dot');
+  const box = $('response-box');
+
+  function setLoading() {
+    dot.className = 'status-dot loading';
+    box.className = '';
+    box.textContent = 'Loading…';
+  }
+
+  function showResponse(data, ok = true) {
+    dot.className = ok ? 'status-dot success' : 'status-dot fail';
+    box.className = ok ? '' : 'error';
+    box.textContent = JSON.stringify(data, null, 2);
+  }
+
+  async function api(method, path, body) {
+    setLoading();
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(BASE + path, opts);
+      const data = await res.json();
+      showResponse(data, data.success);
+      return data;
+    } catch (e) {
+      showResponse({ error: e.message }, false);
+      return null;
+    }
+  }
+
+  // ─── Plans ──────────────────────────────────────────
+  async function createPlan() {
+    const data = await api('POST', '/plans', {
+      period: $('plan-period').value,
+      interval: parseInt($('plan-interval').value),
+      item: {
+        name: $('plan-name').value,
+        amount: parseInt($('plan-amount').value),
+        currency: $('plan-currency').value,
+        description: $('plan-desc').value,
+      }
+    });
+    if (data?.data?.id) {
+      $('stored-plan').textContent = data.data.id;
+      $('sub-plan-id').value = data.data.id;
+    }
+  }
+
+  function fetchAllPlans() { api('GET', '/plans'); }
+
+  function fetchPlan() {
+    const id = $('stored-plan').textContent;
+    if (!id || id === '—') return alert('Create a plan first');
+    api('GET', '/plans/' + id);
+  }
+
+  // ─── Customers ──────────────────────────────────────
+  async function createCustomer() {
+    const data = await api('POST', '/customers', {
+      name: $('cust-name').value,
+      email: $('cust-email').value,
+      contact: $('cust-contact').value,
+      fail_existing: '0',
+    });
+    if (data?.data?.id) {
+      $('stored-customer').textContent = data.data.id;
+    }
+  }
+
+  // ─── Subscriptions ──────────────────────────────────
+  async function createSubscription() {
+    const planId = $('sub-plan-id').value;
+    if (!planId) return alert('Enter a Plan ID');
+    const data = await api('POST', '/', {
+      plan_id: planId,
+      total_count: parseInt($('sub-total-count').value),
+      quantity: parseInt($('sub-quantity').value),
+      customer_notify: true,
+    });
+    if (data?.data?.id) {
+      $('stored-sub').textContent = data.data.id;
+      $('lifecycle-sub-id').value = data.data.id;
+      $('qty-sub-id').value = data.data.id;
+    }
+  }
+
+  function fetchAllSubs() { api('GET', '/'); }
+
+  function fetchSub() {
+    const id = $('stored-sub').textContent;
+    if (!id || id === '—') return alert('Create a subscription first');
+    api('GET', '/' + id);
+  }
+
+  // ─── Lifecycle ──────────────────────────────────────
+  function getLifecycleIds() {
+    const subId = $('lifecycle-sub-id').value;
+    if (!subId) { alert('Enter a Subscription ID'); return null; }
+    return subId;
+  }
+
+  async function upgradePlan() {
+    const subId = getLifecycleIds();
+    const planId = $('lifecycle-plan-id').value;
+    if (!subId) return;
+    if (!planId) return alert('Enter a new Plan ID for upgrade');
+    const data = await api('PATCH', '/' + subId + '/upgrade', { plan_id: planId });
+    if (data?.data?.plan_id) $('stored-upgrade-plan').textContent = data.data.plan_id;
+  }
+
+  async function downgradePlan() {
+    const subId = getLifecycleIds();
+    const planId = $('lifecycle-plan-id').value;
+    if (!subId) return;
+    if (!planId) return alert('Enter a new Plan ID for downgrade');
+    api('PATCH', '/' + subId + '/downgrade', { plan_id: planId });
+  }
+
+  function pauseSub() {
+    const subId = getLifecycleIds();
+    if (subId) api('POST', '/' + subId + '/pause');
+  }
+
+  function resumeSub() {
+    const subId = getLifecycleIds();
+    if (subId) api('POST', '/' + subId + '/resume');
+  }
+
+  function cancelSub() {
+    const subId = getLifecycleIds();
+    if (!subId) return;
+    if (confirm('Cancel this subscription?')) {
+      api('POST', '/' + subId + '/cancel', { cancel_at_cycle_end: false });
+    }
+  }
+
+  // ─── Quantity Control ───────────────────────────────
+  function updateQuantity() {
+    const subId = $('qty-sub-id').value;
+    if (!subId) return alert('Enter a Subscription ID');
+    const qty = parseInt($('qty-value').value);
+    if (!qty || qty < 1) return alert('Quantity must be at least 1');
+    api('PATCH', '/' + subId + '/quantity', { quantity: qty });
+  }
+</script>
+
+</body>
+</html>
